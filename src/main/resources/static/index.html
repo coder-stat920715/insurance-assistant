@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Insurance Assistant</title>
+<style>body{font-family:system-ui;max-width:720px;margin:2rem auto;padding:0 1rem}input{width:100%;padding:.5rem}
+#out{white-space:pre-wrap;border:1px solid #ccc;border-radius:6px;padding:1rem;margin-top:1rem;min-height:4rem}</style></head>
+<body><h2>Insurance Knowledge Assistant (streaming demo)</h2>
+<input id="u" placeholder="username (alice)" value="alice"><input id="p" type="password" placeholder="password">
+<input id="q" placeholder="Ask a question and press Enter">
+<div id="out"></div>
+<script>
+document.getElementById('q').addEventListener('keydown', async e => {
+  if (e.key !== 'Enter') return;
+  const out = document.getElementById('out'); out.textContent = '';
+  const auth = 'Basic ' + btoa(u.value + ':' + p.value);
+  const r = await fetch('/api/v1/assistant/chat/stream?question=' + encodeURIComponent(q.value), {headers:{Authorization:auth}});
+  if (!r.ok) { out.textContent = 'Error ' + r.status; return; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf='';
+  while (true) { const {done, value} = await rd.read(); if (done) break;
+    buf += dec.decode(value, {stream:true}); const lines = buf.split('\n'); buf = lines.pop();
+    for (const l of lines) if (l.startsWith('data:')) out.textContent += l.slice(5); }
+});
+</script></body></html>

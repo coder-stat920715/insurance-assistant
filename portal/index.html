@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Synthetic Policy Portal</title></head>
+<body><h1>Synthetic Policy Portal (fictional)</h1>
+<input id="q" placeholder="Search documents" oninput="f()">
+<ul id="l">
+<li><a href="docs/reimbursement.html">Reimbursement Procedure</a></li>
+<li><a href="docs/exclusions.html">Policy Exclusions</a></li>
+</ul>
+<script>function f(){const q=document.getElementById('q').value.toLowerCase();
+document.querySelectorAll('#l li').forEach(li=>li.style.display=li.textContent.toLowerCase().includes(q)?'':'none')}</script>
+</body></html>

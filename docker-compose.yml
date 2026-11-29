@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: insurance
+      POSTGRES_USER: insurance
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U insurance -d insurance"]
+      interval: 5s
+      retries: 10
+  portal:                      # synthetic document portal for the Playwright demo
+    image: nginx:alpine
+    volumes: ["./portal:/usr/share/nginx/html:ro"]
+    ports: ["9000:80"]
+  chroma:                      # only with: docker compose --profile chroma up
+    profiles: [chroma]
+    image: chromadb/chroma:0.6.3   # Spring AI 1.0 targets Chroma's v1 API; pin a pre-1.0 server
+    ports: ["8000:8000"]
+    volumes: [chromadata:/chroma/chroma]
+volumes: { pgdata: {}, chromadata: {} }

@@ -1,0 +1,77 @@
+spring:
+  application.name: insurance-assistant
+  servlet.multipart.max-file-size: 10MB
+  servlet.multipart.max-request-size: 10MB
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/insurance}
+    username: ${DB_USER:insurance}
+    password: ${DB_PASSWORD:}          # required; no default secret
+  sql.init.mode: always                 # runs schema.sql (documents metadata table)
+  ai:
+    model:
+      chat: anthropic
+      embedding: openai
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      chat.options:
+        model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+        max-tokens: 1024
+        temperature: 0.1
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      embedding.options:
+        model: text-embedding-3-small   # 1536 dims
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
+        index-type: HNSW
+        distance-type: COSINE_DISTANCE
+      pinecone:
+        api-key: ${PINECONE_API_KEY:}
+        index-name: ${PINECONE_INDEX:insurance-kb}
+        namespace: ${PINECONE_NAMESPACE:default}
+      chroma:
+        client:
+          host: ${CHROMA_HOST:http://localhost}
+          port: ${CHROMA_PORT:8000}
+        collection-name: ${CHROMA_COLLECTION:insurance_kb}
+        initialize-schema: true
+    mcp:
+      client:
+        enabled: ${BROWSER_ENABLED:false}
+        request-timeout: 30s
+        stdio:
+          connections:
+            playwright:
+              command: npx
+              args:
+                - "@playwright/mcp@latest"
+                - "--headless"
+                - "--isolated"
+                - "--allowed-origins=${PORTAL_ORIGIN:http://localhost:9000}"
+
+app:
+  vector-store:
+    provider: ${VECTOR_STORE_PROVIDER:pgvector}   # pgvector | pinecone | chroma (must match Maven profile)
+  rag:
+    default-top-k: 5
+    max-top-k: 10
+    similarity-threshold: 0.5
+    chunk-size: 800
+    chunk-overlap: 100
+    max-context-chars: 12000
+  browser:
+    enabled: ${BROWSER_ENABLED:false}
+    portal-origin: ${PORTAL_ORIGIN:http://localhost:9000}
+    allowed-tools: [browser_navigate, browser_snapshot, browser_click, browser_type, browser_wait_for]
+    timeout-seconds: 90
+  security:
+    # Demo users (HTTP Basic). Replace with OIDC/JWT in production. All share DEMO_USER_PASSWORD.
+    password: ${DEMO_USER_PASSWORD}
+    users:
+      - { username: alice, tenant: acme,   roles: [EMPLOYEE] }
+      - { username: bob,   tenant: globex, roles: [EMPLOYEE] }
+      - { username: kate,  tenant: acme,   roles: [KNOWLEDGE_MANAGER] }
+
+management.endpoints.web.exposure.include: health,info,metrics
